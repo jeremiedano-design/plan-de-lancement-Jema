@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-family-base, 'Inter', sans-serif); font-size: 14px; color: var(--color-text-primary, #1a1a1a); background: transparent; }
+
+  .header { padding: 1.5rem 0 1rem; }
+  .header-title { font-size: 22px; font-weight: 600; letter-spacing: -0.3px; }
+  .header-sub { font-size: 13px; color: var(--color-text-secondary, #666); margin-top: 4px; }
+
+  .nav-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; margin-bottom: 1.5rem; flex-wrap: nowrap; scrollbar-width: none; }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+  .tab-btn { white-space: nowrap; padding: 6px 14px; border-radius: 20px; border: 0.5px solid var(--color-border-tertiary, #e0e0e0); font-size: 12px; font-weight: 500; cursor: pointer; background: var(--color-background-primary, white); color: var(--color-text-secondary, #666); transition: all 0.15s; }
+  .tab-btn.active { background: var(--color-text-primary, #1a1a1a); color: white; border-color: transparent; }
+  .tab-btn:hover:not(.active) { background: var(--color-background-secondary, #f5f5f5); }
+
+  .phase { display: none; }
+  .phase.active { display: block; }
+
+  .phase-header { display: grid; grid-template-columns: auto 1fr auto; gap: 1rem; align-items: start; background: var(--color-background-secondary, #f7f7f7); border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; }
+  .phase-num { font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--color-text-secondary, #888); margin-bottom: 4px; }
+  .phase-title { font-size: 17px; font-weight: 600; }
+  .phase-sub { font-size: 12px; color: var(--color-text-secondary, #666); margin-top: 3px; }
+  .phase-badge { padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1.25rem; }
+  .kpi-card { background: var(--color-background-primary, white); border: 0.5px solid var(--color-border-tertiary, #e0e0e0); border-radius: 10px; padding: 12px; }
+  .kpi-label { font-size: 11px; color: var(--color-text-secondary, #888); margin-bottom: 4px; }
+  .kpi-val { font-size: 20px; font-weight: 600; }
+  .kpi-sub { font-size: 11px; color: var(--color-text-secondary, #888); margin-top: 2px; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1.25rem; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 1.25rem; }
+  .card { background: var(--color-background-primary, white); border: 0.5px solid var(--color-border-tertiary, #e0e0e0); border-radius: 10px; padding: 1rem 1.25rem; }
+  .card-title { font-size: 12px; font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .card ul { list-style: none; padding: 0; }
+  .card ul li { font-size: 12px; color: var(--color-text-secondary, #555); padding: 5px 0; border-bottom: 0.5px solid var(--color-border-tertiary, #eee); display: flex; gap: 8px; align-items: flex-start; line-height: 1.45; }
+  .card ul li:last-child { border-bottom: none; }
+  .bullet { font-weight: 600; flex-shrink: 0; }
+
+  .risk-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 0.5px solid var(--color-border-tertiary, #eee); font-size: 12px; }
+  .risk-row:last-child { border-bottom: none; }
+  .risk-level { flex-shrink: 0; width: 6px; height: 6px; border-radius: 50%; margin-top: 4px; }
+  .risk-name { font-weight: 500; color: var(--color-text-primary, #333); flex: 1; }
+  .risk-mitigation { color: var(--color-text-secondary, #666); font-size: 11px; margin-top: 1px; }
+
+  .budget-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .budget-table th { text-align: left; padding: 7px 10px; font-weight: 500; font-size: 11px; color: var(--color-text-secondary, #888); border-bottom: 0.5px solid var(--color-border-tertiary, #eee); background: var(--color-background-secondary, #f7f7f7); }
+  .budget-table td { padding: 7px 10px; border-bottom: 0.5px solid var(--color-border-tertiary, #eee); }
+  .budget-table tr.total td { font-weight: 600; border-top: 1px solid var(--color-border-secondary, #ddd); background: var(--color-background-secondary, #f7f7f7); }
+
+  .progress-bar-wrap { margin: 1.5rem 0 0.5rem; }
+  .progress-title { font-size: 12px; color: var(--color-text-secondary, #888); margin-bottom: 8px; font-weight: 500; }
+  .progress-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .progress-label { font-size: 11px; width: 130px; flex-shrink: 0; color: var(--color-text-secondary, #666); }
+  .progress-track { flex: 1; height: 6px; background: var(--color-border-tertiary, #e8e8e8); border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+  .progress-num { font-size: 11px; width: 60px; text-align: right; font-weight: 500; color: var(--color-text-primary, #333); }
+
+  .summary-header { padding: 1rem 0 0.5rem; }
+  .summary-title { font-size: 17px; font-weight: 600; margin-bottom: 1rem; }
+  .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+  .summary-card { border-radius: 10px; padding: 1rem 1.25rem; }
+  .summary-card.blue { background: #EBF4FD; }
+  .summary-card.green { background: #E1F5EE; }
+  .summary-card.purple { background: #EEEDFE; }
+  .summary-label { font-size: 11px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 6px; opacity: 0.6; }
+  .summary-val { font-size: 24px; font-weight: 700; }
+  .summary-sub { font-size: 11px; margin-top: 3px; opacity: 0.7; }
+
+  .timeline { position: relative; padding-left: 24px; margin-bottom: 1.5rem; }
+  .timeline::before { content: ''; position: absolute; left: 6px; top: 0; bottom: 0; width: 1px; background: var(--color-border-tertiary, #e0e0e0); }
+  .tl-item { position: relative; padding: 0 0 16px 16px; }
+  .tl-item::before { content: ''; position: absolute; left: -18px; top: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--color-border-secondary, #ccc); }
+  .tl-item.done::before { background: #1D9E75; }
+  .tl-month { font-size: 11px; font-weight: 600; color: var(--color-text-secondary, #888); margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .tl-action { font-size: 12px; color: var(--color-text-primary, #333); }
+
+  .ask-btn { background: transparent; border: 0.5px solid var(--color-border-secondary, #ccc); border-radius: 20px; padding: 7px 16px; font-size: 12px; color: var(--color-text-secondary, #666); cursor: pointer; margin: 4px 4px 0 0; }
+  .ask-btn:hover { background: var(--color-background-secondary, #f5f5f5); }
+
+  @media (max-width: 600px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .two-col, .three-col, .summary-grid { grid-template-columns: 1fr; }
+    .phase-header { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-title">Plan de lancement Eventia CI</div>
+  <div class="header-sub">6 mois · Abidjan · Marché ivoirien · Objectifs chiffrés</div>
+</div>
+
+<div class="nav-tabs">
+  <button class="tab-btn active" onclick="showTab('m1')">Mois 1 — Fondations</button>
+  <button class="tab-btn" onclick="showTab('m2')">Mois 2 — Bêta privée</button>
+  <button class="tab-btn" onclick="showTab('m3')">Mois 3 — Lancement public</button>
+  <button class="tab-btn" onclick="showTab('m4')">Mois 4 — Accélération</button>
+  <button class="tab-btn" onclick="showTab('m5')">Mois 5 — Consolidation</button>
+  <button class="tab-btn" onclick="showTab('m6')">Mois 6 — Rentabilité</button>
+  <button class="tab-btn" onclick="showTab('summary')">Vue d'ensemble</button>
+</div>
+
+<!-- MOIS 1 -->
+<div id="m1" class="phase active">
+  <div class="phase-header">
+    <div>
+      <div class="phase-num">Mois 1</div>
+      <div class="phase-title">Fondations</div>
+      <div class="phase-sub">Avant même d'acquérir un utilisateur, construire la base</div>
+    </div>
+    <div></div>
+    <span class="phase-badge" style="background:#FFF3E0;color:#8B4F00;">Pré-lancement</span>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="kpi-label">Prestataires signés</div><div class="kpi-val">15</div><div class="kpi-sub">Contrats Pro M1</div></div>
+    <div class="kpi-card"><div class="kpi-label">Beta-testeurs</div><div class="kpi-val">30</div><div class="kpi-sub">Recrutés proches réseau</div></div>
+    <div class="kpi-card"><div class="kpi-label">Revenus M1</div><div class="kpi-val">225K</div><div class="kpi-sub">FCFA (prestataires uniquement)</div></div>
+    <div class="kpi-card"><div class="kpi-label">Bugs critiques</div><div class="kpi-val">0</div><div class="kpi-sub">À J-7 du lancement public</div></div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title"><span style="color:#1D9E75">⬤</span> Priorités absolues</div>
+      <ul>
+        <li><span class="bullet" style="color:#1D9E75">→</span>Finaliser MVP : planning, checklist, budget FCFA, export PDF</li>
+        <li><span class="bullet" style="color:#1D9E75">→</span>Intégrer CinetPay ou FedaPay (Orange Money, MTN, Wave)</li>
+        <li><span class="bullet" style="color:#1D9E75">→</span>Préparer les profils des 15 premiers prestataires manuellement</li>
+        <li><span class="bullet" style="color:#1D9E75">→</span>Constituer un groupe WhatsApp de 30 beta-testeurs (famille, amis, collègues)</li>
+        <li><span class="bullet" style="color:#1D9E75">→</span>Créer les comptes Instagram, Facebook, TikTok Eventia CI</li>
+        <li><span class="bullet" style="color:#1D9E75">→</span>Rédiger les CGU, politique de confidentialité, tarifs clairs</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title"><span style="color:#E07B39">⬤</span> Recrutement prestataires — méthode</div>
+      <ul>
+        <li><span class="bullet" style="color:#E07B39">1.</span>Lister 50 prestataires actifs sur Facebook/Instagram Abidjan (photographes, traiteurs, décorateurs)</li>
+        <li><span class="bullet" style="color:#E07B39">2.</span>Contact direct WhatsApp : pitch en 3 lignes + démo de 5 min</li>
+        <li><span class="bullet" style="color:#E07B39">3.</span>Offre de lancement : 1 mois gratuit, puis 15 000 FCFA/mois</li>
+        <li><span class="bullet" style="color:#E07B39">4.</span>Objectif : 15 signés en M1, dont 5 photographes, 5 traiteurs, 5 décorateurs</li>
+        <li><span class="bullet" style="color:#E07B39">5.</span>Leur créer les profils vous-même : réduire la friction max</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">Budget M1 (dépenses)</div>
+      <table class="budget-table">
+        <thead><tr><th>Poste</th><th>Montant FCFA</th></tr></thead>
+        <tbody>
+          <tr><td>Hébergement + infrastructure</td><td>50 000</td></tr>
+          <tr><td>Intégration paiement (setup)</td><td>0 (commission only)</td></tr>
+          <tr><td>Contenu réseaux (1 graphiste)</td><td>80 000</td></tr>
+          <tr><td>Frais légaux (CGU)</td><td>100 000</td></tr>
+          <tr><td>Déplacements terrain (prestataires)</td><td>50 000</td></tr>
+        </tbody>
+        <tfoot><tr class="total"><td>Total dépenses M1</td><td>280 000</td></tr></tfoot>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">Signaux d'alarme à surveiller</div>
+      <div class="risk-row"><div class="risk-level" style="background:#E53935"></div><div><div class="risk-name">Moins de 10 prestataires signés</div><div class="risk-mitigation">→ Réduire la période d'essai à 2 mois gratuits, ajuster le pitch</div></div></div>
+      <div class="risk-row"><div class="risk-level" style="background:#E53935"></div><div><div class="risk-name">Paiement mobile non fonctionnel</div><div class="risk-mitigation">→ Bloquer tout lancement public jusqu'à résolution</div></div></div>
+      <div class="risk-row"><div class="risk-level" style="background:#F9A825"></div><div><div class="risk-name">Beta-testeurs inactifs après inscription</div><div class="risk-mitigation">→ Créer un événement fictif de test avec eux, en live WhatsApp</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- MOIS 2 -->
+<div id="m2" class="phase">
+  <div class="phase-header">
+    <div>
+      <div class="phase-num">Mois 2</div>
+      <div class="phase-title">Bêta privée</div>
+      <div class="phase-sub">Tester, casser, corriger. Pas encore d'acquisition payante.</div>
+    </div>
+    <div></div>
+    <span class="phase-badge" style="background:#E1F5EE;color:#0F6E56;">Bêta fermée</span>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="kpi-label">Utilisateurs bêta</div><div class="kpi-val">150</div><div class="kpi-sub">Via réseau personnel</div></div>
+    <div class="kpi-card"><div class="kpi-label">Prestataires cumulés</div><div class="kpi-val">30</div><div class="kpi-sub">+15 nouveaux en M2</div></div>
+    <div class="kpi-card"><div class="kpi-label">NPS bêta cible</div><div class="kpi-val">≥ 40</div><div class="kpi-sub">Score promoteur net</div></div>
+    <div class="kpi-card"><div class="kpi-label">Revenus M2</div><div class="kpi-val">450K</div><div class="kpi-sub">FCFA (30 prestataires)</div></div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title"><span style="color:#1D9E75">⬤</span> Ce qu'on fait en bêta</div>
+      <ul>
+        <li><span class="bullet" style="color:#1D9E75">→</span>Créer 150 comptes manuellement via invitation WhatsApp (familles, mariés récents, associations femmes)</li>
+        <li><span class="bullet" style="color:#1D9E75">→</span>Faire organiser un vrai événement à 10 beta-testeurs (mariage, dot, baptême) — observer en conditions réelles</li>
+        <li><span class="bullet" style="color:#1D9E75">→</span>Collecter feedback structuré : 3 questions max, via WhatsApp</li>
+        <li><span class="bullet" style="color:#1D9E75">→</span>Corriger les bugs et UX bloquants avant lancement public</li>
+        <li><span class="bullet" style="color:#1D9E75">→</span>Produire 3 témoignages vidéo (pour les réseaux au lancement)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title"><span style="color:#7F77DD">⬤</span> Contenu à préparer pour M3</div>
+      <ul>
+        <li><span class="bullet" style="color:#7F77DD">→</span>5 Reels TikTok/Instagram : "comment j'ai organisé ma dot avec Eventia CI"</li>
+        <li><span class="bullet" style="color:#7F77DD">→</span>Infographie : checklist mariage ivoirien 12 mois avant le J</li>
+        <li><span class="bullet" style="color:#7F77DD">→</span>1 vidéo tutoriel app (2 min) — à publier jour du lancement</li>
+        <li><span class="bullet" style="color:#7F77DD">→</span>Préparer les pubs Facebook/Instagram pour M3 (ciblage 24-38 ans, Abidjan, intérêt mariage)</li>
+        <li><span class="bullet" style="color:#7F77DD">→</span>Page d'attente avec formulaire "Je veux être notifié(e)"</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom: 1.25rem;">
+    <div class="card-title">Questions bêta à poser (WhatsApp, 3 max)</div>
+    <ul>
+      <li><span class="bullet" style="color:#333">Q1</span>"Sur 10, tu recommanderais Eventia CI à quelqu'un qui prépare un mariage ?" → NPS</li>
+      <li><span class="bullet" style="color:#333">Q2</span>"Quelle fonctionnalité tu as trouvée la plus utile ?" → Priorisation produit</li>
+      <li><span class="bullet" style="color:#333">Q3</span>"Qu'est-ce qui t'a bloqué ou frustré ?" → Points de friction UX</li>
+    </ul>
+  </div>
+</div>
+
+<!-- MOIS 3 -->
+<div id="m3" class="phase">
+  <div class="phase-header">
+    <div>
+      <div class="phase-num">Mois 3</div>
+      <div class="phase-title">Lancement public</div>
+      <div class="phase-sub">Le moment où Eventia CI devient visible à Abidjan</div>
+    </div>
+    <div></div>
+    <span class="phase-badge" style="background:#EBF4FD;color:#185FA5;">Go public</span>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="kpi-label">Inscrits cumulés</div><div class="kpi-val">800</div><div class="kpi-sub">Dont 150 bêta + 650 nouveaux</div></div>
+    <div class="kpi-card"><div class="kpi-label">Conversions payantes</div><div class="kpi-val">40</div><div class="kpi-sub">Événements Essentiel/Premium</div></div>
+    <div class="kpi-card"><div class="kpi-label">Prestataires actifs</div><div class="kpi-val">45</div><div class="kpi-sub">+15 recrutés en M3</div></div>
+    <div class="kpi-card"><div class="kpi-label">Revenus M3</div><div class="kpi-val">1,07M</div><div class="kpi-sub">FCFA (B2C + B2B)</div></div>
+  </div>
+
+  <div class="three-col">
+    <div class="card">
+      <div class="card-title">🚀 Semaine du lancement (J1–J7)</div>
+      <ul>
+        <li><span class="bullet" style="color:#1D9E75">J1</span>Post d'annonce Instagram + Facebook + TikTok simultané</li>
+        <li><span class="bullet" style="color:#1D9E75">J1</span>Vidéo tutoriel publiée, lien téléchargement / web app</li>
+        <li><span class="bullet" style="color:#1D9E75">J2</span>Message blast WhatsApp à tous les bêta-testeurs</li>
+        <li><span class="bullet" style="color:#1D9E75">J3</span>Activation pubs Meta Ads (budget 150K FCFA/semaine)</li>
+        <li><span class="bullet" style="color:#1D9E75">J5</span>Partage via 3 groupes WhatsApp mariage/événements CI</li>
+        <li><span class="bullet" style="color:#1D9E75">J7</span>Premier bilan : inscriptions, conversions, coût/acquisition</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">📣 Canaux d'acquisition M3</div>
+      <ul>
+        <li><span class="bullet" style="color:#E07B39">1.</span>WhatsApp organique (réseau + beta) — 0 FCFA, impact fort</li>
+        <li><span class="bullet" style="color:#E07B39">2.</span>Meta Ads (Facebook + Instagram) — 300K FCFA budget</li>
+        <li><span class="bullet" style="color:#E07B39">3.</span>TikTok organic — tutoriels courtes vidéos</li>
+        <li><span class="bullet" style="color:#E07B39">4.</span>Micro-influenceurs Abidjan (2-3, 5K-30K abonnés, mariage/lifestyle)</li>
+        <li><span class="bullet" style="color:#E07B39">5.</span>Prestataires comme ambassadeurs : ils partagent dans leurs groupes clients</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">💰 Budget M3</div>
+      <table class="budget-table">
+        <thead><tr><th>Poste</th><th>FCFA</th></tr></thead>
+        <tbody>
+          <tr><td>Meta Ads</td><td>300 000</td></tr>
+          <tr><td>Micro-influenceurs (x3)</td><td>150 000</td></tr>
+          <tr><td>Contenu créatif</td><td>80 000</td></tr>
+          <tr><td>Infra + support</td><td>60 000</td></tr>
+        </tbody>
+        <tfoot><tr class="total"><td>Total</td><td>590 000</td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Calcul d'acquisition — Meta Ads CI</div>
+    <ul>
+      <li><span class="bullet" style="color:#333">CPM</span>En Côte d'Ivoire, le coût pour toucher 1 000 personnes est de 500 à 1 500 FCFA — bien inférieur aux marchés européens. Avec 300K FCFA de budget : 200 000 à 600 000 impressions potentielles.</li>
+      <li><span class="bullet" style="color:#333">CTR</span>Estimation 2-3% sur une audience chaude (intérêt mariage, 24-38 ans, Abidjan) → 4 000 à 18 000 clics</li>
+      <li><span class="bullet" style="color:#333">Conv.</span>Taux d'inscription estimé 10% → 400 à 1 800 inscrits pour 300K FCFA → Objectif 650 nouveaux inscrits en M3 = réaliste</li>
+    </ul>
+  </div>
+</div>
+
+<!-- MOIS 4 -->
+<div id="m4" class="phase">
+  <div class="phase-header">
+    <div>
+      <div class="phase-num">Mois 4</div>
+      <div class="phase-title">Accélération</div>
+      <div class="phase-sub">Doubler l'acquisition, affiner la conversion</div>
+    </div>
+    <div></div>
+    <span class="phase-badge" style="background:#EEEDFE;color:#3C3489;">Croissance</span>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="kpi-label">Inscrits cumulés</div><div class="kpi-val">2 000</div><div class="kpi-sub">+1 200 en M4</div></div>
+    <div class="kpi-card"><div class="kpi-label">Conversions payantes</div><div class="kpi-val">120</div><div class="kpi-sub">Taux visé : ~6% des inscrits</div></div>
+    <div class="kpi-card"><div class="kpi-label">Prestataires Pro/Vitrine+</div><div class="kpi-val">55</div><div class="kpi-sub">+10 en M4</div></div>
+    <div class="kpi-card"><div class="kpi-label">Revenus M4</div><div class="kpi-val">2,3M</div><div class="kpi-sub">FCFA cumulé M1→M4</div></div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title"><span style="color:#7F77DD">⬤</span> Actions clés M4</div>
+      <ul>
+        <li><span class="bullet" style="color:#7F77DD">→</span>Doubler le budget Meta Ads à 600K FCFA/mois sur les segments qui ont converti en M3</li>
+        <li><span class="bullet" style="color:#7F77DD">→</span>Lancer un programme de parrainage : "Partage Eventia CI → reçois 1 mois gratuit sur ton prochain événement"</li>
+        <li><span class="bullet" style="color:#7F77DD">→</span>A/B test du paywall : tester l'accès gratuit au PDF avec filigrane vs. export bloqué</li>
+        <li><span class="bullet" style="color:#7F77DD">→</span>Première fonctionnalité V1.1 basée sur feedback bêta (ex: gestion liste d'invités)</li>
+        <li><span class="bullet" style="color:#7F77DD">→</span>Cibler les organisateurs d'événements professionnels (wedding planners CI)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title"><span style="color:#E07B39">⬤</span> Nouveaux segments à tester</div>
+      <ul>
+        <li><span class="bullet" style="color:#E07B39">↗</span>Diaspora ivoirienne (France, Canada) qui organise un mariage en CI — forte valeur, peu adressée</li>
+        <li><span class="bullet" style="color:#E07B39">↗</span>Associations "tontines" féminines d'Abidjan — prescriptrices naturelles pour dot et baptêmes</li>
+        <li><span class="bullet" style="color:#E07B39">↗</span>Étudiant(e)s université de Cocody — futurs mariés dans 2-3 ans, base à acquérir tôt</li>
+        <li><span class="bullet" style="color:#E07B39">↗</span>Partenariat avec salons de coiffure/beauté Abidjan — présence physique là où les futures mariées vont</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- MOIS 5 -->
+<div id="m5" class="phase">
+  <div class="phase-header">
+    <div>
+      <div class="phase-num">Mois 5</div>
+      <div class="phase-title">Consolidation</div>
+      <div class="phase-sub">Stabiliser, fidéliser, préparer les revenus récurrents</div>
+    </div>
+    <div></div>
+    <span class="phase-badge" style="background:#E1F5EE;color:#0F6E56;">Stabilisation</span>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="kpi-label">Inscrits cumulés</div><div class="kpi-val">3 500</div><div class="kpi-sub">+1 500 en M5</div></div>
+    <div class="kpi-card"><div class="kpi-label">Conversions payantes</div><div class="kpi-val">210</div><div class="kpi-sub">Cumulé M3→M5</div></div>
+    <div class="kpi-card"><div class="kpi-label">Prestataires actifs</div><div class="kpi-val">60</div><div class="kpi-sub">dont 12 Vitrine+</div></div>
+    <div class="kpi-card"><div class="kpi-label">Churn prestataires</div><div class="kpi-val">&lt; 10%</div><div class="kpi-sub">Seuil d'alerte</div></div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title"><span style="color:#1D9E75">⬤</span> Fidélisation prestataires</div>
+      <ul>
+        <li><span class="bullet" style="color:#1D9E75">→</span>Envoyer un rapport mensuel à chaque prestataire Pro : vues profil, contacts reçus, positionnement dans la catégorie</li>
+        <li><span class="bullet" style="color:#1D9E75">→</span>Créer un groupe WhatsApp "Partenaires Eventia CI" — communauté, entraide, annonces exclusives</li>
+        <li><span class="bullet" style="color:#1D9E75">→</span>Offrir un badge "Prestataire de l'année" aux top performers (motivant et gratuit)</li>
+        <li><span class="bullet" style="color:#1D9E75">→</span>Proposer l'upsell Vitrine+ aux Pro actifs ayant reçu 5+ contacts</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title"><span style="color:#7F77DD">⬤</span> Préparation de la phase 2</div>
+      <ul>
+        <li><span class="bullet" style="color:#7F77DD">→</span>Cadrer le modèle de commission (3-5% sur devis acceptés) et préparer l'infrastructure technique</li>
+        <li><span class="bullet" style="color:#7F77DD">→</span>Tester la fonctionnalité "devis en ligne" avec 10 prestataires volontaires</li>
+        <li><span class="bullet" style="color:#7F77DD">→</span>Étude marché rapide UEMOA : Sénégal en priorité (marché similaire, grande diaspora)</li>
+        <li><span class="bullet" style="color:#7F77DD">→</span>Constituer un dossier investisseur avec données réelles M1-M5</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- MOIS 6 -->
+<div id="m6" class="phase">
+  <div class="phase-header">
+    <div>
+      <div class="phase-num">Mois 6</div>
+      <div class="phase-title">Rentabilité</div>
+      <div class="phase-sub">Atteindre l'équilibre opérationnel et poser les bases de l'expansion</div>
+    </div>
+    <div></div>
+    <span class="phase-badge" style="background:#FFF3E0;color:#8B4F00;">Rentabilité cible</span>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="kpi-label">Inscrits cumulés</div><div class="kpi-val">5 000</div><div class="kpi-sub">Objectif final M6</div></div>
+    <div class="kpi-card"><div class="kpi-label">Conversions payantes</div><div class="kpi-val">300</div><div class="kpi-sub">Cumulé 6 mois</div></div>
+    <div class="kpi-card"><div class="kpi-label">Prestataires Pro/Vitrine+</div><div class="kpi-val">65</div><div class="kpi-sub">dont 15 Vitrine+</div></div>
+    <div class="kpi-card"><div class="kpi-label">Revenus M6 (mensuel)</div><div class="kpi-val">1,8M</div><div class="kpi-sub">FCFA/mois récurrent</div></div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">Projection revenus M6 détaillée</div>
+      <table class="budget-table">
+        <thead><tr><th>Source</th><th>Volume</th><th>FCFA/mois</th></tr></thead>
+        <tbody>
+          <tr><td>Prestataires Pro × 50</td><td>50 × 15 000</td><td>750 000</td></tr>
+          <tr><td>Prestataires Vitrine+ × 15</td><td>15 × 35 000</td><td>525 000</td></tr>
+          <tr><td>Événements Essentiel × 40/mois</td><td>40 × 9 900</td><td>396 000</td></tr>
+          <tr><td>Événements Tout inclus × 5/mois</td><td>5 × 24 900</td><td>124 500</td></tr>
+        </tbody>
+        <tfoot><tr class="total"><td colspan="2">Total M6</td><td>1 795 500</td></tr></tfoot>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">Dépenses opérationnelles cibles M6</div>
+      <table class="budget-table">
+        <thead><tr><th>Poste</th><th>FCFA/mois</th></tr></thead>
+        <tbody>
+          <tr><td>Acquisition payante (Meta Ads)</td><td>400 000</td></tr>
+          <tr><td>Équipe (1 dev + 1 commercial)</td><td>600 000</td></tr>
+          <tr><td>Infra + hébergement</td><td>80 000</td></tr>
+          <tr><td>Contenu + community</td><td>120 000</td></tr>
+        </tbody>
+        <tfoot><tr class="total"><td>Total charges</td><td>1 200 000</td></tr></tfoot>
+      </table>
+      <div style="margin-top:10px;padding:8px 10px;background:#E1F5EE;border-radius:8px;font-size:12px;font-weight:500;color:#0F6E56">
+        Résultat opérationnel M6 : +595 500 FCFA ✓ Seuil de rentabilité atteint
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SUMMARY -->
+<div id="summary" class="phase">
+  <div class="summary-title">Vue d'ensemble — 6 mois</div>
+
+  <div class="summary-grid">
+    <div class="summary-card blue">
+      <div class="summary-label" style="color:#185FA5">Utilisateurs fin M6</div>
+      <div class="summary-val" style="color:#185FA5">5 000</div>
+      <div class="summary-sub" style="color:#185FA5">dont 300 payants (6%)</div>
+    </div>
+    <div class="summary-card green">
+      <div class="summary-label" style="color:#0F6E56">Revenus cumulés 6 mois</div>
+      <div class="summary-val" style="color:#0F6E56">~8,5M</div>
+      <div class="summary-sub" style="color:#0F6E56">FCFA (B2C + B2B)</div>
+    </div>
+    <div class="summary-card purple">
+      <div class="summary-label" style="color:#3C3489">Prestataires actifs</div>
+      <div class="summary-val" style="color:#3C3489">65</div>
+      <div class="summary-sub" style="color:#3C3489">dont 15 Vitrine+ Premium</div>
+    </div>
+  </div>
+
+  <div class="progress-bar-wrap">
+    <div class="progress-title">Progression des KPIs mois par mois</div>
+    <div class="progress-row">
+      <div class="progress-label">Inscrits (/ 5 000)</div>
+      <div class="progress-track"><div class="progress-fill" style="width:1%;background:#378ADD"></div></div>
+      <div class="progress-num" id="ins-num">0</div>
+    </div>
+    <div class="progress-row">
+      <div class="progress-label">Prestataires (/ 65)</div>
+      <div class="progress-track"><div class="progress-fill" style="width:1%;background:#1D9E75" id="pres-bar"></div></div>
+      <div class="progress-num" id="pres-num">0</div>
+    </div>
+    <div class="progress-row">
+      <div class="progress-label">Revenus FCFA (/ 8.5M)</div>
+      <div class="progress-track"><div class="progress-fill" style="width:1%;background:#7F77DD" id="rev-bar"></div></div>
+      <div class="progress-num" id="rev-num">0</div>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:8px;margin-bottom:1.5rem;flex-wrap:wrap">
+    <button class="tab-btn" style="border-radius:6px;padding:6px 12px" onclick="animateTo(1)">M1</button>
+    <button class="tab-btn" style="border-radius:6px;padding:6px 12px" onclick="animateTo(2)">M2</button>
+    <button class="tab-btn" style="border-radius:6px;padding:6px 12px" onclick="animateTo(3)">M3</button>
+    <button class="tab-btn" style="border-radius:6px;padding:6px 12px" onclick="animateTo(4)">M4</button>
+    <button class="tab-btn" style="border-radius:6px;padding:6px 12px" onclick="animateTo(5)">M5</button>
+    <button class="tab-btn" style="border-radius:6px;padding:6px 12px" onclick="animateTo(6)">M6</button>
+  </div>
+
+  <div class="card" style="margin-bottom:1.25rem">
+    <div class="card-title">Récapitulatif mensuel</div>
+    <table class="budget-table">
+      <thead><tr><th>Mois</th><th>Phase</th><th>Inscrits</th><th>Prestataires</th><th>Revenus (FCFA)</th><th>Dépenses (FCFA)</th></tr></thead>
+      <tbody>
+        <tr><td><strong>M1</strong></td><td>Fondations</td><td>30 (bêta)</td><td>15</td><td>225 000</td><td>280 000</td></tr>
+        <tr><td><strong>M2</strong></td><td>Bêta privée</td><td>150</td><td>30</td><td>450 000</td><td>350 000</td></tr>
+        <tr><td><strong>M3</strong></td><td>Lancement public</td><td>800</td><td>45</td><td>1 070 000</td><td>590 000</td></tr>
+        <tr><td><strong>M4</strong></td><td>Accélération</td><td>2 000</td><td>55</td><td>1 650 000</td><td>900 000</td></tr>
+        <tr><td><strong>M5</strong></td><td>Consolidation</td><td>3 500</td><td>60</td><td>1 700 000</td><td>950 000</td></tr>
+        <tr><td><strong>M6</strong></td><td>Rentabilité</td><td>5 000</td><td>65</td><td>1 795 000</td><td>1 200 000</td></tr>
+        <tr class="total"><td colspan="2"><strong>TOTAL 6 mois</strong></td><td>5 000</td><td>65</td><td><strong>~6,9M</strong></td><td><strong>~4,3M</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-title">⚠️ Les 3 risques majeurs du plan</div>
+    <div class="risk-row"><div class="risk-level" style="background:#E53935"></div><div><div class="risk-name">Recrutement prestataires trop lent</div><div class="risk-mitigation">Risque : lancement public sans annuaire étoffé → désillusion utilisateur. Mitigation : ne pas ouvrir au public avant 30 prestataires actifs minimum dans 5 catégories différentes.</div></div></div>
+    <div class="risk-row"><div class="risk-level" style="background:#E53935"></div><div><div class="risk-name">Taux de conversion freemium &lt; 2%</div><div class="risk-mitigation">Risque : modèle B2C non viable. Mitigation : le B2B prestataires couvre les coûts fixes — même avec 0% de conversion B2C en M3, le plan reste solide jusqu'en M4.</div></div></div>
+    <div class="risk-row"><div class="risk-level" style="background:#F9A825"></div><div><div class="risk-name">Churn prestataires après mois gratuit</div><div class="risk-mitigation">Risque : prestataires partent après le mois d'essai. Mitigation : démontrer la valeur AVANT la fin de l'essai — envoyer un rapport "vous avez été vu X fois cette semaine" dès J15.</div></div></div>
+    <div class="risk-row"><div class="risk-level" style="background:#F9A825"></div><div><div class="risk-name">Dépendance à Meta Ads</div><div class="risk-mitigation">Risque : coûts publicitaires qui augmentent ou compte suspendu. Mitigation : investir en parallèle dans le WhatsApp organique et le référencement Google dès M2.</div></div></div>
+  </div>
+
+  <div style="margin-top:1.5rem;display:flex;gap:8px;flex-wrap:wrap">
+    <button class="ask-btn" onclick="sendPrompt('Comment recruter les 50 premiers prestataires sur Eventia CI à Abidjan ?')">Recruter les prestataires ↗</button>
+    <button class="ask-btn" onclick="sendPrompt('Construis la stratégie de contenu réseaux sociaux pour le lancement d\'Eventia CI (Instagram, TikTok, WhatsApp)')">Stratégie contenu ↗</button>
+    <button class="ask-btn" onclick="sendPrompt('Rédige un pitch investisseur pour Eventia CI basé sur les données du plan de lancement')">Pitch investisseur ↗</button>
+  </div>
+</div>
+
+<script>
+function showTab(id) {
+  document.querySelectorAll('.phase').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const tabs = document.querySelectorAll('.tab-btn');
+  const ids = ['m1','m2','m3','m4','m5','m6','summary'];
+  tabs[ids.indexOf(id)].classList.add('active');
+}
+
+const data = {
+  1: { ins: 30, pres: 15, rev: 225000 },
+  2: { ins: 150, pres: 30, rev: 675000 },
+  3: { ins: 800, pres: 45, rev: 1745000 },
+  4: { ins: 2000, pres: 55, rev: 3395000 },
+  5: { ins: 3500, pres: 60, rev: 5095000 },
+  6: { ins: 5000, pres: 65, rev: 6890000 },
+};
+
+function animateTo(month) {
+  const d = data[month];
+  const insBar = document.querySelector('.progress-row:nth-child(2) .progress-fill');
+  const presBar = document.querySelector('.progress-row:nth-child(3) .progress-fill');
+  const revBar = document.querySelector('.progress-row:nth-child(4) .progress-fill');
+  if(insBar) insBar.style.width = (d.ins / 5000 * 100) + '%';
+  if(presBar) presBar.style.width = (d.pres / 65 * 100) + '%';
+  if(revBar) revBar.style.width = (d.rev / 8500000 * 100) + '%';
+  document.getElementById('ins-num').textContent = d.ins.toLocaleString();
+  document.getElementById('pres-num').textContent = d.pres;
+  document.getElementById('rev-num').textContent = (d.rev/1000).toFixed(0) + 'K';
+  document.querySelectorAll('.summary .tab-btn, #summary .tab-btn').forEach((b,i) => {
+    b.classList.toggle('active', i+1 === month);
+  });
+}
+
+setTimeout(() => animateTo(6), 300);
+</script>
+</body>
+</html>
